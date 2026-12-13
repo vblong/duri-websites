@@ -1,0 +1,39 @@
+---
+import type { SalonConfig } from "../types/salon-config";
+import SocialLinks from "./SocialLinks.astro";
+
+interface Props { config: SalonConfig }
+const { config } = Astro.props;
+---
+
+<footer class="footer">
+  <div class="container footer__grid">
+    <div>
+      <a class="footer__brand" href="/">{config.name}</a>
+      <p>{config.contact.street}<br />{config.contact.postalCode} {config.contact.city}</p>
+    </div>
+    <div>
+      <SocialLinks config={config} compact />
+    </div>
+    <nav aria-label="Rechtliches">
+      <a href="/impressum">Impressum</a>
+      <a href="/datenschutz">Datenschutz</a>
+    </nav>
+  </div>
+  <div class="container footer__copyright">
+    <p>&copy; {new Date().getFullYear()} {config.name}</p>
+  </div>
+</footer>
+
+<style>
+  .footer { background: var(--color-primary); color: var(--color-on-primary); padding: 48px 0 24px; }
+  .footer__grid { display: grid; grid-template-columns: 1fr auto auto; gap: 40px; align-items: start; }
+  .footer__brand { font-family: Georgia, "Times New Roman", serif; font-size: 1.45rem; font-weight: 700; text-decoration: none; }
+  .footer p { color: rgb(255 255 255 / 0.85); }
+  .footer nav { display: flex; gap: 18px; }
+  .footer nav a { text-decoration: underline; text-underline-offset: 4px; }
+  .footer__copyright { margin-top: 32px; border-top: 1px solid rgb(255 255 255 / 0.3); padding-top: 18px; }
+  .footer__copyright p { margin: 0; font-size: 0.85rem; }
+  .footer :focus-visible { outline-color: var(--color-on-primary); }
+  @media (max-width: 720px) { .footer__grid { grid-template-columns: 1fr; } }
+</style>

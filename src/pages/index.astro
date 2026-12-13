@@ -1,0 +1,43 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "../components/Header.astro";
+import Hero from "../components/Hero.astro";
+import PriceList from "../components/PriceList.astro";
+import InstagramGallery from "../components/InstagramGallery.astro";
+import BookingCTA from "../components/BookingCTA.astro";
+import Contact from "../components/Contact.astro";
+import Footer from "../components/Footer.astro";
+import { loadSalon } from "../config/load-salon";
+import { getMockPriceList } from "../integrations/duri-booking";
+import { getMockInstagramMedia } from "../integrations/instagram";
+
+const config = await loadSalon();
+const prices = config.features.priceList ? await getMockPriceList() : null;
+const media = config.features.instagramGallery ? await getMockInstagramMedia() : [];
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "NailSalon",
+  name: config.name,
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: config.contact.street,
+    postalCode: config.contact.postalCode,
+    addressLocality: config.contact.city,
+    addressCountry: "DE",
+  },
+  url: `https://${config.domain}/`,
+};
+---
+
+<BaseLayout config={config}>
+  <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  <Header config={config} />
+  <main>
+    <Hero config={config} />
+    {prices && <PriceList data={prices} />}
+    {config.features.instagramGallery && <InstagramGallery config={config} media={media} />}
+    <BookingCTA config={config} />
+    <Contact config={config} />
+  </main>
+  <Footer config={config} />
+</BaseLayout>

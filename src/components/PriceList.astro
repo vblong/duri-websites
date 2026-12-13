@@ -1,0 +1,58 @@
+---
+import type { PriceCategory, PriceListData, PriceService } from "../types/price-list";
+
+interface Props { data: PriceListData }
+const { data } = Astro.props;
+
+function formatPrice(service: PriceService): string {
+  const format = (value: number) => new Intl.NumberFormat("de-DE", {
+    style: "currency",
+    currency: data.currency,
+  }).format(value);
+  if (typeof service.priceFrom === "number" && typeof service.priceTo === "number") {
+    return `${format(service.priceFrom)}–${format(service.priceTo)}`;
+  }
+  if (typeof service.priceFrom === "number") {
+    return service.priceLabel === "starting" ? `ab ${format(service.priceFrom)}` : format(service.priceFrom);
+  }
+  return "Auf Anfrage";
+}
+---
+
+<section class="section price-section" id="preise" aria-labelledby="preise-title">
+  <div class="container">
+    <p class="eyebrow">Leistungen</p>
+    <h2 class="section-title" id="preise-title">Preise</h2>
+    {data.categories.length > 0 ? (
+      <div class="price-grid">
+        {data.categories.map((category: PriceCategory) => (
+          <article class="price-category">
+            <h3>{category.name}</h3>
+            <ul>
+              {category.services.map((service: PriceService) => (
+                <li>
+                  <span>{service.name}</span>
+                  <strong>{formatPrice(service)}</strong>
+                </li>
+              ))}
+            </ul>
+          </article>
+        ))}
+      </div>
+    ) : (
+      <p class="empty-state">Die aktuelle Preisliste ist vorübergehend nicht verfügbar. Bitte buchen Sie direkt über Duri Booking.</p>
+    )}
+  </div>
+</section>
+
+<style>
+  .price-section { background: var(--color-surface); }
+  .price-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 44px; }
+  .price-category { border-top: 1px solid #D4D4D4; padding-top: 22px; }
+  .price-category h3 { margin: 0 0 14px; font-size: 1.25rem; }
+  .price-category ul { list-style: none; margin: 0; padding: 0; }
+  .price-category li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; border-bottom: 1px solid #E5E5E5; padding: 14px 0; }
+  .price-category strong { white-space: nowrap; }
+  .empty-state { max-width: 620px; margin-top: 28px; color: var(--color-muted); }
+  @media (max-width: 720px) { .price-grid { grid-template-columns: 1fr; } }
+</style>

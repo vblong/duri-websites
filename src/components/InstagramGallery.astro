@@ -1,0 +1,47 @@
+---
+import type { SalonConfig } from "../types/salon-config";
+import type { InstagramMedia } from "../types/instagram";
+
+interface Props {
+  config: SalonConfig;
+  media: InstagramMedia[];
+}
+const { config, media } = Astro.props;
+---
+
+<section class="section" id="galerie" aria-labelledby="galerie-title">
+  <div class="container">
+    <p class="eyebrow">Social Media</p>
+    <div class="gallery-heading">
+      <h2 class="section-title" id="galerie-title">Inspiration auf Instagram</h2>
+      {config.social.instagram && (
+        <a class="button button--quiet" href={config.social.instagram} target="_blank" rel="noopener noreferrer">Instagram ansehen</a>
+      )}
+    </div>
+    {media.length > 0 ? (
+      <div class="gallery-grid">
+        {media.map((item: InstagramMedia) => (
+          <a href={item.permalink} target="_blank" rel="noopener noreferrer" aria-label={item.altText}>
+            <img src={item.mediaUrl} alt={item.altText} loading="lazy" />
+          </a>
+        ))}
+      </div>
+    ) : (
+      <div class="gallery-placeholder placeholder" role="status">
+        <p>Instagram-Beiträge werden eingebunden, sobald die Kontoverbindung freigeschaltet ist.</p>
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .gallery-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+  .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 44px; }
+  .gallery-grid a { aspect-ratio: 1; overflow: hidden; background: var(--color-surface); }
+  .gallery-grid img { width: 100%; height: 100%; object-fit: cover; }
+  .gallery-placeholder { min-height: 260px; display: grid; place-items: center; margin-top: 44px; padding: 32px; text-align: center; }
+  @media (max-width: 720px) {
+    .gallery-heading { align-items: start; flex-direction: column; }
+    .gallery-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>

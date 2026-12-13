@@ -1,0 +1,36 @@
+---
+import "../styles/global.css";
+import type { SalonConfig } from "../types/salon-config";
+
+interface Props {
+  config: SalonConfig;
+  title?: string;
+  description?: string;
+}
+
+const { config, title, description } = Astro.props;
+const pageTitle = title || config.seo?.title || `${config.name} | Nagelstudio`;
+const pageDescription = description || config.seo?.description || config.content.description;
+const canonical = `https://${config.domain}${Astro.url.pathname}`;
+const themeStyle = `--color-primary:${config.theme.primary};--color-secondary:${config.theme.secondary};--color-background:${config.theme.background};--color-surface:${config.theme.surface};--color-text:${config.theme.text};--color-muted:${config.theme.muted};`;
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="theme-color" content={config.theme.primary} />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={config.locale} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:url" content={canonical} />
+  </head>
+  <body style={themeStyle}>
+    <slot />
+  </body>
+</html>

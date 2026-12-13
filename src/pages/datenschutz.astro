@@ -1,0 +1,40 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import { loadSalon } from "../config/load-salon";
+
+const config = await loadSalon();
+---
+
+<BaseLayout config={config} title={`Datenschutz | ${config.name}`} description={`Datenschutzerklärung von ${config.name}.`}>
+  <Header config={config} />
+  <main class="container legal-page">
+    <p class="eyebrow">Rechtliche Informationen</p>
+    <h1>Datenschutzerklärung</h1>
+    <section>
+      <h2>Verantwortlicher</h2>
+      <p>{config.legal.ownerPlaceholder}</p>
+      <p>
+        {config.name}<br />
+        {config.contact.street}<br />
+        {config.contact.postalCode} {config.contact.city}
+      </p>
+    </section>
+    <section>
+      <h2>Externe Links und Buchung</h2>
+      <p>Für die Online-Terminbuchung werden Sie auf die externe Website von Duri Booking weitergeleitet. Für dort verarbeitete Daten gelten die Datenschutzhinweise des jeweiligen Anbieters.</p>
+    </section>
+    <section>
+      <h2>Hinweis</h2>
+      <p>Diese Vorlage ersetzt keine Rechtsberatung. Vor dem öffentlichen Betrieb muss eine vollständige Datenschutzerklärung auf Basis der tatsächlich verwendeten Dienste erstellt werden.</p>
+    </section>
+  </main>
+  <Footer config={config} />
+</BaseLayout>
+
+<style>
+  .legal-page { min-height: 60vh; max-width: 760px; padding-block: 80px; }
+  .legal-page h1 { margin: 0 0 40px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(3rem, 8vw, 5rem); }
+  .legal-page section { border-top: 1px solid #E5E5E5; padding: 28px 0; }
+</style>

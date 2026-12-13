@@ -1,0 +1,92 @@
+name: Deploy
+
+# Manual on purpose: production deployments are triggered from the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      salon:
+        description: Salon slug (folder name in salons/)
+        required: true
+        default: be-nails
+      action:
+        description: deploy a new release, or roll back to the previous one
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: deploy-${{ inputs.salon }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Create an environment named "production" in repo settings to hold the secrets below
+    # (and optionally require manual approval).
+    environment: production
+    env:
+      SALON: ${{ inputs.salon }}
+      ACTION: ${{ inputs.action }}
+      BASE: ${{ vars.VPS_BASE_PATH || '/var/www/duri-websites' }}
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate inputs
+        run: |
+          [[ "$SALON" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "Invalid salon slug"; exit 1; }
+          test -f "salons/$SALON/config.ts" || { echo "Unknown salon: $SALON"; exit 1; }
+
+      - name: Configure SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # Host key is pinned from a secret instead of trusting it on first use.
+          echo "SSH_CMD=ssh -i $HOME/.ssh/id_deploy -p $VPS_PORT -o StrictHostKeyChecking=yes -o BatchMode=yes" >> "$GITHUB_ENV"
+
+      - name: Roll back
+        if: inputs.action == 'rollback'
+        run: |
+          $SSH_CMD "$VPS_USER@$VPS_HOST" bash -s -- rollback "$BASE" "$SALON" < scripts/remote-release.sh
+
+      - uses: actions/setup-node@v4
+        if: inputs.action == 'deploy'
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install and verify
+        if: inputs.action == 'deploy'
+        run: |
+          npm ci
+          npm run validate
+          npm run check
+
+      - name: Build
+        if: inputs.action == 'deploy'
+        run: |
+          npm run build -- --salon="$SALON"
+          test -f "dist/$SALON/index.html"
+
+      - name: Upload and activate release
+        if: inputs.action == 'deploy'
+        run: |
+          RELEASE_ID="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
+          $SSH_CMD "$VPS_USER@$VPS_HOST" bash -s -- prepare "$BASE" "$SALON" "$RELEASE_ID" < scripts/remote-release.sh
+          tar -C "dist/$SALON" -czf - . | $SSH_CMD "$VPS_USER@$VPS_HOST" "tar -xzf - -C '$BASE/$SALON/releases/$RELEASE_ID'"
+          $SSH_CMD "$VPS_USER@$VPS_HOST" bash -s -- activate "$BASE" "$SALON" "$RELEASE_ID" < scripts/remote-release.sh
+          echo "Deployed $SALON release $RELEASE_ID"
