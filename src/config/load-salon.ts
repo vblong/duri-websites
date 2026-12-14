@@ -1,21 +1,19 @@
 import type { SalonConfig } from "../types/salon-config";
+// "@salon" is a build-time alias for salons/<selected slug> (see astro.config.mjs): only that
+// salon's config is bundled. Types are checked against the Be Nails folder (tsconfig paths).
+import selected from "@salon/config";
 
 export function getSelectedSalonSlug(): string {
   return process.env.SALON?.trim() || "be-nails";
 }
 
-export async function loadSalon(slug = getSelectedSalonSlug()): Promise<SalonConfig> {
-  const modules = import.meta.glob("/salons/*/config.ts", { eager: true });
-  const match = modules[`/salons/${slug}/config.ts`] as
-    | { default: SalonConfig }
-    | undefined;
-
-  if (!match) {
-    throw new Error(`Unknown salon "${slug}". Check the salons/<slug>/config.ts entry.`);
-  }
-
-  const config = match.default;
+export async function loadSalon(): Promise<SalonConfig> {
+  const config: SalonConfig = selected;
   validateSalonConfig(config);
+  const expected = getSelectedSalonSlug();
+  if (config.slug !== expected) {
+    throw new Error(`salons/${expected}/config.ts declares slug "${config.slug}"; it must match the folder name.`);
+  }
   return config;
 }
 
@@ -28,5 +26,10 @@ function validateSalonConfig(config: SalonConfig): void {
   }
   if (!/^https?:\/\//.test(config.duriBooking.bookingUrl)) {
     throw new Error(`Salon "${config.slug}" has an invalid booking URL.`);
+  }
+  for (const [network, url] of Object.entries(config.social)) {
+    if (url && !/^https:\/\//.test(url)) {
+      throw new Error(`Salon "${config.slug}": social.${network} must be a full https:// link.`);
+    }
   }
 }

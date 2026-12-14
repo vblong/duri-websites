@@ -7,6 +7,9 @@ if (!["dev", "build", "preview"].includes(command)) {
   process.exit(1);
 }
 
+// Local secrets (for example INSTAGRAM_ACCESS_TOKEN). Real environment variables win over .env.
+if (existsSync(".env")) process.loadEnvFile(".env");
+
 const salonArg = args.find((arg) => arg.startsWith("--salon="));
 const salon = salonArg?.slice("--salon=".length) || process.env.SALON || "be-nails";
 

@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { config, title, description } = Astro.props;
-const pageTitle = title || config.seo?.title || `${config.name} | Nagelstudio`;
+const pageTitle = title || config.seo?.title || config.name;
 const pageDescription = description || config.seo?.description || config.content.description;
 const canonical = `https://${config.domain}${Astro.url.pathname}`;
 const themeStyle = `--color-primary:${config.theme.primary};--color-secondary:${config.theme.secondary};--color-background:${config.theme.background};--color-surface:${config.theme.surface};--color-text:${config.theme.text};--color-muted:${config.theme.muted};`;

@@ -1,9 +1,13 @@
 ---
 import type { SalonConfig } from "../types/salon-config";
+import type { OpeningHoursEntry } from "../types/opening-hours";
 import SocialLinks from "./SocialLinks.astro";
 
-interface Props { config: SalonConfig }
-const { config } = Astro.props;
+interface Props {
+  config: SalonConfig;
+  openingHours?: OpeningHoursEntry[] | undefined;
+}
+const { config, openingHours } = Astro.props;
 const address = [config.contact.street, `${config.contact.postalCode} ${config.contact.city}`, config.contact.country].filter(Boolean).join(", ");
 const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 ---
@@ -27,9 +31,9 @@ const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
     {config.features.openingHours && (
       <div>
         <h3>Öffnungszeiten</h3>
-        {config.openingHours?.length ? (
+        {openingHours?.length ? (
           <dl>
-            {config.openingHours.map((item: { label: string; text: string }) => (
+            {openingHours.map((item) => (
               <div><dt>{item.label}</dt><dd>{item.text}</dd></div>
             ))}
           </dl>
@@ -48,7 +52,7 @@ const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
   address { font-style: normal; }
   .contact__details p, .text-link { color: var(--color-muted); }
   .text-link { display: inline-block; margin-top: 8px; font-weight: 800; text-underline-offset: 5px; }
-  .contact h3 { margin: 0 0 14px; }
+  .contact h3 { margin: 0 0 14px; font-size: 1.1rem; font-weight: 700; }
   dl, dl div { margin: 0; }
   dl div { display: grid; grid-template-columns: 1fr auto; gap: 16px; border-bottom: 1px solid #E5E5E5; padding: 8px 0; }
   dd { margin: 0; }

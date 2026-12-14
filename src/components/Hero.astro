@@ -5,18 +5,18 @@ import { resolveSalonAsset } from "../config/salon-assets";
 
 interface Props { config: SalonConfig }
 const { config } = Astro.props;
-const heroImage = await resolveSalonAsset(config.slug, config.assets?.hero);
+const heroImage = await resolveSalonAsset(config.assets?.hero);
 ---
 
 <section class="hero">
   <div class="container hero__grid">
     <div class="hero__content">
-      <p class="eyebrow">Nagelstudio München</p>
+      {config.content.eyebrow && <p class="eyebrow">{config.content.eyebrow}</p>}
       <h1>{config.content.headline}</h1>
       <p class="hero__description">{config.content.description}</p>
       <div class="hero__actions">
         <a class="button" href={config.duriBooking.bookingUrl} target="_blank" rel="noopener noreferrer">Jetzt Termin buchen</a>
-        <a class="button button--quiet" href="#preise">Leistungen &amp; Preise</a>
+        {config.features.priceList && <a class="button button--quiet" href="#preise">Leistungen &amp; Preise</a>}
       </div>
       <SocialLinks config={config} />
     </div>

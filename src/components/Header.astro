@@ -4,7 +4,12 @@ import { resolveSalonAsset } from "../config/salon-assets";
 
 interface Props { config: SalonConfig }
 const { config } = Astro.props;
-const logo = await resolveSalonAsset(config.slug, config.assets?.logo);
+const logo = await resolveSalonAsset(config.assets?.logo);
+const links = [
+  config.features.priceList && { href: "/#preise", label: "Preise" },
+  config.features.instagramGallery && { href: "/#galerie", label: "Galerie" },
+  { href: "/#kontakt", label: "Kontakt" },
+].filter((link): link is { href: string; label: string } => Boolean(link));
 ---
 
 <header class="header">
@@ -15,15 +20,11 @@ const logo = await resolveSalonAsset(config.slug, config.assets?.logo);
     <details class="menu">
       <summary>Menü</summary>
       <nav aria-label="Hauptnavigation">
-        <a href="/#preise">Preise</a>
-        {config.features.instagramGallery && <a href="/#galerie">Galerie</a>}
-        <a href="/#kontakt">Kontakt</a>
+        {links.map((link) => <a href={link.href}>{link.label}</a>)}
       </nav>
     </details>
     <nav class="desktop-nav" aria-label="Hauptnavigation">
-      <a href="/#preise">Preise</a>
-      {config.features.instagramGallery && <a href="/#galerie">Galerie</a>}
-      <a href="/#kontakt">Kontakt</a>
+      {links.map((link) => <a href={link.href}>{link.label}</a>)}
     </nav>
     <a class="button header__booking" href={config.duriBooking.bookingUrl} target="_blank" rel="noopener noreferrer">
       Termin buchen

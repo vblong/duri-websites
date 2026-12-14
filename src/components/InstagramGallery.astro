@@ -22,7 +22,7 @@ const { config, media } = Astro.props;
       <div class="gallery-grid">
         {media.map((item: InstagramMedia) => (
           <a href={item.permalink} target="_blank" rel="noopener noreferrer" aria-label={item.altText}>
-            <img src={item.mediaUrl} alt={item.altText} loading="lazy" />
+            <img src={item.imageUrl} alt={item.altText} loading="lazy" width="720" height="720" />
           </a>
         ))}
       </div>

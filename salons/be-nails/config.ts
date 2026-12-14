@@ -19,7 +19,9 @@ export default {
     city: "München",
     country: "Deutschland",
   },
-  social: {},
+  social: {
+    instagram: "https://www.instagram.com/benails_munich",
+  },
   // AI-generated development placeholder. Replace with a real salon photo before launch.
   assets: {
     logo: "logo.png",
@@ -34,6 +36,8 @@ export default {
   content: {
     headline: "Schöne Nägel. Dein Moment.",
     description: "Dein Nagelstudio im Herzen von München.",
+    eyebrow: "Nagelstudio München",
+    bookingHeadline: "Bereit für schöne Nägel?",
   },
   seo: {
     title: "Be Nails | Nagelstudio in München",
@@ -46,6 +50,7 @@ export default {
     openingHours: true,
   },
   legal: {
-    ownerPlaceholder: "Angaben zum Betreiber werden vor Veröffentlichung ergänzt.",
+    ownerPlaceholder:
+      "Angaben zum Betreiber werden vor Veröffentlichung ergänzt.",
   },
 } satisfies SalonConfig;

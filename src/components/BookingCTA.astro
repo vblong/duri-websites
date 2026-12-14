@@ -4,7 +4,7 @@ import { resolveSalonAsset } from "../config/salon-assets";
 
 interface Props { config: SalonConfig }
 const { config } = Astro.props;
-const background = await resolveSalonAsset(config.slug, config.assets?.booking);
+const background = await resolveSalonAsset(config.assets?.booking);
 ---
 
 <section class:list={["booking", background && "booking--image"]}>
@@ -12,7 +12,7 @@ const background = await resolveSalonAsset(config.slug, config.assets?.booking);
   <div class="container booking__inner">
     <div class="booking__content">
       <p class="eyebrow">Dein Termin</p>
-      <h2>Bereit für schöne Nägel?</h2>
+      <h2>{config.content.bookingHeadline ?? "Bereit für deinen Termin?"}</h2>
       <a class="button booking__button" href={config.duriBooking.bookingUrl} target="_blank" rel="noopener noreferrer">Jetzt Termin buchen</a>
     </div>
   </div>

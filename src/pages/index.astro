@@ -8,12 +8,18 @@ import BookingCTA from "../components/BookingCTA.astro";
 import Contact from "../components/Contact.astro";
 import Footer from "../components/Footer.astro";
 import { loadSalon } from "../config/load-salon";
-import { getMockPriceList } from "../integrations/duri-booking";
-import { getMockInstagramMedia } from "../integrations/instagram";
+import { formatOpeningHours, getOpeningHours, getPriceList, openingHoursSpecification } from "../integrations/duri-booking";
+import { getInstagramFeed } from "../integrations/instagram";
 
 const config = await loadSalon();
-const prices = config.features.priceList ? await getMockPriceList() : null;
-const media = config.features.instagramGallery ? await getMockInstagramMedia() : [];
+const prices = config.features.priceList ? await getPriceList(config) : null;
+const media = config.features.instagramGallery ? (await getInstagramFeed(config)).media : [];
+
+// Hours written in the salon config win; otherwise they come from Duri Booking.
+const manualHours = config.openingHours?.length ? config.openingHours : undefined;
+const apiHours = config.features.openingHours && !manualHours ? await getOpeningHours(config) : undefined;
+const openingHours = manualHours ?? (apiHours ? formatOpeningHours(apiHours) : undefined);
+
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "NailSalon",
@@ -26,6 +32,7 @@ const structuredData = {
     addressCountry: "DE",
   },
   url: `https://${config.domain}/`,
+  ...(apiHours && { openingHoursSpecification: openingHoursSpecification(apiHours) }),
 };
 ---
 
@@ -37,7 +44,7 @@ const structuredData = {
     {prices && <PriceList data={prices} />}
     {config.features.instagramGallery && <InstagramGallery config={config} media={media} />}
     <BookingCTA config={config} />
-    <Contact config={config} />
+    <Contact config={config} openingHours={openingHours} />
   </main>
   <Footer config={config} />
 </BaseLayout>
