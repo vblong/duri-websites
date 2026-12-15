@@ -52,6 +52,8 @@ export interface SalonConfig {
     hero?: string;
     heroAlt?: string;
     booking?: string;
+    /** Square icon source for the favicon. Without it the favicon is generated from `logo`. */
+    favicon?: string;
   };
   /** Optional manual opening hours. They take precedence over the hours from Duri Booking. */
   openingHours?: OpeningHoursEntry[];

@@ -1,13 +1,16 @@
 ---
 import type { SalonConfig } from "../types/salon-config";
 import type { OpeningHoursEntry } from "../types/opening-hours";
+import { phoneHref } from "../integrations/duri-booking";
 import SocialLinks from "./SocialLinks.astro";
 
 interface Props {
   config: SalonConfig;
   openingHours?: OpeningHoursEntry[] | undefined;
+  phone?: string | undefined;
+  email?: string | undefined;
 }
-const { config, openingHours } = Astro.props;
+const { config, openingHours, phone, email } = Astro.props;
 const address = [config.contact.street, `${config.contact.postalCode} ${config.contact.city}`, config.contact.country].filter(Boolean).join(", ");
 const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 ---
@@ -24,8 +27,8 @@ const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
         {config.contact.street}<br />
         {config.contact.postalCode} {config.contact.city}
       </address>
-      {config.contact.phone && <p>Telefon: <a href={`tel:${config.contact.phone}`}>{config.contact.phone}</a></p>}
-      {config.contact.email && <p>E-Mail: <a href={`mailto:${config.contact.email}`}>{config.contact.email}</a></p>}
+      {phone && <p>Telefon: <a href={phoneHref(phone)}>{phone}</a></p>}
+      {email && <p>E-Mail: <a href={`mailto:${email}`}>{email}</a></p>}
       <a class="text-link" href={mapsUrl} target="_blank" rel="noopener noreferrer">Route in Google Maps</a>
     </div>
     {config.features.openingHours && (

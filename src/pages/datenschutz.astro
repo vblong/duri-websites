@@ -3,8 +3,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import { loadSalon } from "../config/load-salon";
+import { contactOf, getStudioProfile } from "../integrations/duri-booking";
 
 const config = await loadSalon();
+const { phone, email } = contactOf(config, await getStudioProfile(config));
 ---
 
 <BaseLayout config={config} title={`Datenschutz | ${config.name}`} description={`Datenschutzerklärung von ${config.name}.`}>
@@ -30,7 +32,7 @@ const config = await loadSalon();
       <p>Diese Vorlage ersetzt keine Rechtsberatung. Vor dem öffentlichen Betrieb muss eine vollständige Datenschutzerklärung auf Basis der tatsächlich verwendeten Dienste erstellt werden.</p>
     </section>
   </main>
-  <Footer config={config} />
+  <Footer config={config} phone={phone} email={email} />
 </BaseLayout>
 
 <style>

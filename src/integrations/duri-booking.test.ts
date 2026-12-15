@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import {
+  contactOf,
   DuriBookingError,
   fetchPriceList,
   fetchStudio,
   formatOpeningHours,
-  getOpeningHours,
   getPriceList,
+  getStudioProfile,
   mapOpeningHours,
   mapPriceList,
   openingHoursSpecification,
+  phoneHref,
 } from "./duri-booking.ts";
 import type { SalonConfig } from "../types/salon-config";
 
@@ -110,16 +112,61 @@ describe("opening hours", () => {
     ]);
   });
 
-  it("returns nothing for malformed values or when every day is closed", () => {
+  it("returns nothing for malformed values", () => {
     assert.equal(mapOpeningHours(studioResponse({ mondayOpeningTime: "soon" })), undefined);
     assert.equal(mapOpeningHours(studioResponse({ fridayClosingTime: null })), undefined);
     assert.equal(mapOpeningHours(null), undefined);
+  });
+
+  it("shows exactly what the studio publishes, including the 10:00–18:00 defaults and a closed week", () => {
+    const defaults: Record<string, string> = {};
     const closed: Record<string, string> = {};
     for (const day of ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]) {
+      defaults[`${day}OpeningTime`] = "10:00:00";
+      defaults[`${day}ClosingTime`] = "18:00:00";
       closed[`${day}OpeningTime`] = "00:00:00";
       closed[`${day}ClosingTime`] = "00:00:00";
     }
-    assert.equal(mapOpeningHours({ id: "x", ...closed }), undefined);
+    assert.deepEqual(formatOpeningHours(mapOpeningHours({ id: "x", ...defaults }) ?? []), [
+      { label: "Montag–Sonntag", text: "10:00–18:00 Uhr" },
+    ]);
+    assert.deepEqual(formatOpeningHours(mapOpeningHours({ id: "x", ...closed }) ?? []), [
+      { label: "Montag–Sonntag", text: "Geschlossen" },
+    ]);
+  });
+});
+
+describe("contact details", () => {
+  it("builds tel links from the phone number as entered", () => {
+    assert.equal(phoneHref("0174 6868111"), "tel:01746868111");
+    assert.equal(phoneHref("+49 (89) 123-456"), "tel:+4989123456");
+  });
+
+  it("reads phone and email from the studio and drops invalid values", async () => {
+    const realFetch = globalThis.fetch;
+    const respond = (body: unknown) =>
+      (globalThis.fetch = (async () => new Response(JSON.stringify(body), { status: 200 })) as typeof fetch);
+    try {
+      respond(studioResponse({ phone: "0174 6868111", email: "hallo@example.test" }));
+      const studio = await fetchStudio("x", "https://api.example.test");
+      assert.equal(studio.phone, "0174 6868111");
+      assert.equal(studio.email, "hallo@example.test");
+
+      respond(studioResponse({ phone: "<script>", email: "not an email" }));
+      const invalid = await fetchStudio("x", "https://api.example.test");
+      assert.equal(invalid.phone, undefined);
+      assert.equal(invalid.email, undefined);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+
+  it("prefers values written in the salon config", () => {
+    const config = { contact: { phone: "030 1", email: "a@b.de" } } as SalonConfig;
+    assert.deepEqual(contactOf(config, { phone: "0174 1", email: "x@y.de" }), { phone: "030 1", email: "a@b.de" });
+    const empty = { contact: {} } as SalonConfig;
+    assert.deepEqual(contactOf(empty, { phone: "0174 1" }), { phone: "0174 1" });
+    assert.deepEqual(contactOf(empty, {}), {});
   });
 });
 
@@ -158,7 +205,7 @@ describe("fetchStudio and fetchPriceList", () => {
   });
 });
 
-describe("getPriceList and getOpeningHours", () => {
+describe("getPriceList and getStudioProfile", () => {
   const realFetch = globalThis.fetch;
   const realWarn = console.warn;
   afterEach(() => {
@@ -174,14 +221,14 @@ describe("getPriceList and getOpeningHours", () => {
     globalThis.fetch = (async () => new Response("{}", { status: 500 })) as typeof fetch;
     console.warn = () => {};
     assert.deepEqual(await getPriceList(salon("lenient")), { currency: "EUR", categories: [] });
-    assert.equal(await getOpeningHours(salon("lenient")), undefined);
+    assert.deepEqual(await getStudioProfile(salon("lenient")), {});
   });
 
   it("throw in strict mode so a broken build is not deployed", async () => {
     process.env.DATA_STRICT = "1";
     globalThis.fetch = (async () => new Response("{}", { status: 500 })) as typeof fetch;
     await assert.rejects(getPriceList(salon("strict")), DuriBookingError);
-    await assert.rejects(getOpeningHours(salon("strict")), DuriBookingError);
+    await assert.rejects(getStudioProfile(salon("strict")), DuriBookingError);
   });
 
   it("fetch the studio only once for prices and hours", async () => {
@@ -196,14 +243,14 @@ describe("getPriceList and getOpeningHours", () => {
     }) as typeof fetch;
 
     assert.equal((await getPriceList(salon("shared"))).categories.length, 1);
-    assert.equal((await getOpeningHours(salon("shared")))?.length, 7);
+    assert.equal((await getStudioProfile(salon("shared"))).openingHours?.length, 7);
     assert.equal(studioCalls, 1);
   });
 
-  it("report no hours without failing the build when the studio publishes none", async () => {
+  it("report an empty profile without failing the build when the studio publishes nothing", async () => {
     process.env.DATA_STRICT = "1";
     globalThis.fetch = (async () =>
       new Response(JSON.stringify({ id: "studio-1" }), { status: 200 })) as typeof fetch;
-    assert.equal(await getOpeningHours(salon("no-hours")), undefined);
+    assert.deepEqual(await getStudioProfile(salon("no-hours")), {});
   });
 });

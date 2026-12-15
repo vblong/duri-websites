@@ -28,6 +28,7 @@ export default {
     hero: "hero.webp",
     heroAlt: "Gepflegte Hand mit petrolfarben und weiß lackierten Nägeln",
     booking: "booking.webp",
+    favicon: "favicon.png",
   },
   duriBooking: {
     placeSlug: "be-nails",

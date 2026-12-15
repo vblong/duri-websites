@@ -8,17 +8,19 @@ import BookingCTA from "../components/BookingCTA.astro";
 import Contact from "../components/Contact.astro";
 import Footer from "../components/Footer.astro";
 import { loadSalon } from "../config/load-salon";
-import { formatOpeningHours, getOpeningHours, getPriceList, openingHoursSpecification } from "../integrations/duri-booking";
+import { contactOf, formatOpeningHours, getPriceList, getStudioProfile, openingHoursSpecification } from "../integrations/duri-booking";
 import { getInstagramFeed } from "../integrations/instagram";
 
 const config = await loadSalon();
 const prices = config.features.priceList ? await getPriceList(config) : null;
 const media = config.features.instagramGallery ? (await getInstagramFeed(config)).media : [];
 
-// Hours written in the salon config win; otherwise they come from Duri Booking.
+// Values written in the salon config win; otherwise hours, phone and email come from Duri Booking.
+const profile = await getStudioProfile(config);
 const manualHours = config.openingHours?.length ? config.openingHours : undefined;
-const apiHours = config.features.openingHours && !manualHours ? await getOpeningHours(config) : undefined;
+const apiHours = config.features.openingHours && !manualHours ? profile.openingHours : undefined;
 const openingHours = manualHours ?? (apiHours ? formatOpeningHours(apiHours) : undefined);
+const { phone, email } = contactOf(config, profile);
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -32,6 +34,8 @@ const structuredData = {
     addressCountry: "DE",
   },
   url: `https://${config.domain}/`,
+  ...(phone && { telephone: phone }),
+  ...(email && { email }),
   ...(apiHours && { openingHoursSpecification: openingHoursSpecification(apiHours) }),
 };
 ---
@@ -44,7 +48,7 @@ const structuredData = {
     {prices && <PriceList data={prices} />}
     {config.features.instagramGallery && <InstagramGallery config={config} media={media} />}
     <BookingCTA config={config} />
-    <Contact config={config} openingHours={openingHours} />
+    <Contact config={config} openingHours={openingHours} phone={phone} email={email} />
   </main>
-  <Footer config={config} />
+  <Footer config={config} phone={phone} email={email} />
 </BaseLayout>

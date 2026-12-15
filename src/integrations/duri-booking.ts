@@ -106,9 +106,9 @@ function parseTime(value: unknown): string | undefined {
 }
 
 /**
- * Reads the weekly opening hours of the studio response. A day is closed when it ends at or before it
- * starts (Duri Booking stores closed days as 00:00:00–00:00:00). Returns undefined when any value is
- * malformed or every day is closed, so a changed response never turns into wrong hours.
+ * Reads the weekly opening hours of the studio response exactly as published. A day is closed when it
+ * ends at or before it starts (Duri Booking stores closed days as 00:00:00–00:00:00). Returns undefined
+ * only when a value is malformed, so a changed response never turns into guessed hours.
  */
 export function mapOpeningHours(studio: unknown): OpeningDay[] | undefined {
   if (!isObject(studio)) return undefined;
@@ -120,7 +120,7 @@ export function mapOpeningHours(studio: unknown): OpeningDay[] | undefined {
     if (!open || !close) return undefined;
     days.push(close > open ? { day, open, close } : { day });
   }
-  return days.some((entry) => entry.open) ? days : undefined;
+  return days;
 }
 
 /** Groups consecutive days with identical hours: "Montag–Freitag" / "10:00–19:00 Uhr". */
@@ -168,6 +168,30 @@ export function openingHoursSpecification(days: OpeningDay[]) {
 export interface StudioInfo {
   id: string;
   openingHours?: OpeningDay[];
+  phone?: string;
+  email?: string;
+}
+
+/** The public contact details of the studio, as shown on the site. */
+export interface StudioProfile {
+  openingHours?: OpeningDay[];
+  phone?: string;
+  email?: string;
+}
+
+/** Phone numbers are shown as entered; `tel:` links keep only digits and a leading +. */
+export function phoneHref(phone: string): string {
+  return `tel:${phone.replace(/(?!^\+)[^\d]/g, "")}`;
+}
+
+function parsePhone(value: unknown): string | undefined {
+  const phone = asText(value);
+  return phone.replace(/\D/g, "").length >= 5 && /^[+\d][\d\s()/.+-]*$/.test(phone) ? phone : undefined;
+}
+
+function parseEmail(value: unknown): string | undefined {
+  const email = asText(value);
+  return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) ? email : undefined;
 }
 
 async function requestJson(url: string, init?: RequestInit): Promise<unknown> {
@@ -182,7 +206,7 @@ async function requestJson(url: string, init?: RequestInit): Promise<unknown> {
   return response.json();
 }
 
-/** GET /studio/<slug>. Only the id and the opening hours are read; the response contains more. */
+/** GET /studio/<slug>. Only the id, opening hours, phone and email are read; the response contains more. */
 export async function fetchStudio(placeSlug: string, apiBaseUrl: string): Promise<StudioInfo> {
   const base = apiBaseUrl.replace(/\/+$/, "");
   const studio = await requestJson(`${base}/studio/${encodeURIComponent(placeSlug)}`);
@@ -192,6 +216,10 @@ export async function fetchStudio(placeSlug: string, apiBaseUrl: string): Promis
   const info: StudioInfo = { id };
   const openingHours = mapOpeningHours(studio);
   if (openingHours) info.openingHours = openingHours;
+  const phone = parsePhone(isObject(studio) ? studio.phone : undefined);
+  if (phone) info.phone = phone;
+  const email = parseEmail(isObject(studio) ? studio.email : undefined);
+  if (email) info.email = email;
   return info;
 }
 
@@ -265,16 +293,24 @@ export function getPriceList(config: SalonConfig): Promise<PriceListData> {
   return result;
 }
 
+/** Contact details: values written in the salon config win over those from Duri Booking. */
+export function contactOf(config: SalonConfig, profile: StudioProfile): { phone?: string; email?: string } {
+  const phone = config.contact.phone ?? profile.phone;
+  const email = config.contact.email ?? profile.email;
+  return { ...(phone && { phone }), ...(email && { email }) };
+}
+
 /**
- * Weekly opening hours from Duri Booking, or undefined when none are published. An API failure follows
- * the same rules as prices (DATA_STRICT=1 fails the build).
+ * Opening hours, phone and email from Duri Booking. Missing or malformed values are left out. An API
+ * failure follows the same rules as prices (DATA_STRICT=1 fails the build).
  */
-export async function getOpeningHours(config: SalonConfig): Promise<OpeningDay[] | undefined> {
+export async function getStudioProfile(config: SalonConfig): Promise<StudioProfile> {
   try {
-    return (await getStudio(config)).openingHours;
+    const { id: _id, ...profile } = await getStudio(config);
+    return profile;
   } catch (error) {
     if (isStrict()) throw error;
-    console.warn(`[opening-hours] ${config.slug}: ${messageOf(error)}. Rendering the fallback message.`);
-    return undefined;
+    console.warn(`[studio] ${config.slug}: ${messageOf(error)}. Showing the fallback.`);
+    return {};
   }
 }

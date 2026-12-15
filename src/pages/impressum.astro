@@ -3,8 +3,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import { loadSalon } from "../config/load-salon";
+import { contactOf, getStudioProfile, phoneHref } from "../integrations/duri-booking";
 
 const config = await loadSalon();
+const { phone, email } = contactOf(config, await getStudioProfile(config));
 ---
 
 <BaseLayout config={config} title={`Impressum | ${config.name}`} description={`Impressum von ${config.name}.`}>
@@ -22,12 +24,21 @@ const config = await loadSalon();
         {config.contact.country}
       </p>
     </section>
+    {(phone || email) && (
+      <section>
+        <h2>Kontakt</h2>
+        <p>
+          {phone && <>Telefon: <a href={phoneHref(phone)}>{phone}</a><br /></>}
+          {email && <>E-Mail: <a href={`mailto:${email}`}>{email}</a></>}
+        </p>
+      </section>
+    )}
     <section>
       <h2>Hinweis</h2>
       <p>Diese Platzhalterangaben sind vor dem öffentlichen Betrieb durch rechtlich geprüfte und vollständige Angaben zu ersetzen.</p>
     </section>
   </main>
-  <Footer config={config} />
+  <Footer config={config} phone={phone} email={email} />
 </BaseLayout>
 
 <style>

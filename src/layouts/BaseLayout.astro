@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import type { SalonConfig } from "../types/salon-config";
+import { getFavicons } from "../integrations/favicon";
 
 interface Props {
   config: SalonConfig;
@@ -9,6 +10,7 @@ interface Props {
 }
 
 const { config, title, description } = Astro.props;
+const favicons = await getFavicons(config);
 const pageTitle = title || config.seo?.title || config.name;
 const pageDescription = description || config.seo?.description || config.content.description;
 const canonical = `https://${config.domain}${Astro.url.pathname}`;
@@ -24,6 +26,8 @@ const themeStyle = `--color-primary:${config.theme.primary};--color-secondary:${
     <title>{pageTitle}</title>
     <meta name="description" content={pageDescription} />
     <link rel="canonical" href={canonical} />
+    {favicons && <link rel="icon" href="/favicon.ico" sizes="32x32" />}
+    {favicons && <link rel="apple-touch-icon" href="/apple-touch-icon.png" />}
     <meta property="og:type" content="website" />
     <meta property="og:locale" content={config.locale} />
     <meta property="og:title" content={pageTitle} />

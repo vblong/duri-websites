@@ -1,9 +1,14 @@
 ---
 import type { SalonConfig } from "../types/salon-config";
 import SocialLinks from "./SocialLinks.astro";
+import { phoneHref } from "../integrations/duri-booking";
 
-interface Props { config: SalonConfig }
-const { config } = Astro.props;
+interface Props {
+  config: SalonConfig;
+  phone?: string | undefined;
+  email?: string | undefined;
+}
+const { config, phone, email } = Astro.props;
 ---
 
 <footer class="footer">
@@ -11,6 +16,12 @@ const { config } = Astro.props;
     <div>
       <a class="footer__brand" href="/">{config.name}</a>
       <p>{config.contact.street}<br />{config.contact.postalCode} {config.contact.city}</p>
+      {(phone || email) && (
+        <p class="footer__contact">
+          {phone && <a href={phoneHref(phone)}>{phone}</a>}
+          {email && <a href={`mailto:${email}`}>{email}</a>}
+        </p>
+      )}
     </div>
     <div>
       <SocialLinks config={config} compact />
@@ -30,6 +41,8 @@ const { config } = Astro.props;
   .footer__grid { display: grid; grid-template-columns: 1fr auto auto; gap: 40px; align-items: start; }
   .footer__brand { font-family: Georgia, "Times New Roman", serif; font-size: 1.45rem; font-weight: 700; text-decoration: none; }
   .footer p { color: rgb(255 255 255 / 0.85); }
+  .footer__contact { display: grid; gap: 4px; }
+  .footer__contact a { text-decoration: underline; text-underline-offset: 4px; }
   .footer nav { display: flex; gap: 18px; }
   .footer nav a { text-decoration: underline; text-underline-offset: 4px; }
   .footer__copyright { margin-top: 32px; border-top: 1px solid rgb(255 255 255 / 0.3); padding-top: 18px; }

@@ -37,9 +37,10 @@ Do not start this before the "Before launch" items below are done.
 
 - [ ] Real **Impressum** and **Datenschutz** content from verified business data (legal owner details required; have it reviewed).
 - [ ] Replace the AI-generated images `hero.webp` and `booking.webp` in `salons/be-nails/assets/` with real salon photos, and update `assets.heroAlt`.
-- [ ] Phone number and email address in `salons/be-nails/config.ts` (opening hours come from Duri Booking).
+- [x] Phone number, email address and opening hours come from Duri Booking (no config values needed).
 - [ ] Facebook, Instagram and TikTok profile URLs in `social`.
 - [ ] Verify the Duri Booking URL and final marketing copy.
+- [x] Favicon (`assets.favicon`, generated from the "BE" lettering of the logo; the logo itself is the automatic fallback).
 
 ## Integrations (in progress)
 
@@ -47,9 +48,8 @@ Do not start this before the "Before launch" items below are done.
   - [ ] Review with the salon owner that the shown prices/services are what they want public (every enabled, non-internal service is shown, including the "zubuchbar" add-ons).
   - [ ] Optional: per-employee price ranges (`ab`/`von–bis`). The public endpoint only exposes one price per service; ranges would need employee-level data from the backend (the `/v2/services/studio/:studioId` endpoint also returns employee details, so it is not used).
   - [ ] Optional: service extras (`serviceExtras`) are not displayed yet.
-- [x] **Opening hours from Duri Booking** (same `GET /studio/<slug>` call as the price list, fetched once per build): grouped in the contact section ("Montag–Freitag 10:00–19:00 Uhr", closed days as "Geschlossen") and published as schema.org `openingHoursSpecification`. `openingHours` in the salon config overrides them.
-  - [ ] Confirm with the salon owner that the hours in Duri Booking are the opening hours to publish. The backend columns are required and default to 10:00–18:00, so a salon that never set them would show those defaults.
-  - [ ] Optional: phone, email and address are also in the studio response; they could replace the hand-maintained `contact` values.
+- [x] **Opening hours, phone and email from Duri Booking** (same `GET /studio/<slug>` call as the price list, fetched once per build): shown exactly as published (including the backend's 10:00–18:00 defaults) in the contact section, footer and Impressum, and published as schema.org `openingHoursSpecification`, `telephone` and `email`. Config values (`openingHours`, `contact.phone`, `contact.email`) override them.
+  - [ ] Optional: street/city also come from the studio response; they could replace the hand-maintained `contact` address.
 - [x] **Instagram gallery** (build-time, `src/integrations/instagram.ts`): Business Discovery with one shared token of our own professional account; salon profile from `social.instagram`; latest 6 posts, images re-hosted as WebP at `/instagram/<id>.webp`. Business Discovery was verified manually (profile data and `media_url` returned for another public account). Unit-tested; not yet run end to end through the Astro build with a token.
   - [ ] **Run it locally**: put `INSTAGRAM_ACCESS_TOKEN=<token>` in `.env`, set `social.instagram` in `salons/be-nails/config.ts` (any public Business/Creator profile works for a test), then `npm run dev`.
   - [ ] Add the token to GitHub: secret `INSTAGRAM_ACCESS_TOKEN` (environment `production`); optional variable `INSTAGRAM_ACCOUNT_ID`.
