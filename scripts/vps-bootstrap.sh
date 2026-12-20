@@ -54,6 +54,23 @@ else
   echo "No DEPLOY_PUBKEY given. Add the key to $auth later (prefix it with 'restrict')."
 fi
 
+echo "==> Installing the site provisioner (nginx vhost + HTTPS, used by the deploy workflow)"
+src="$(dirname "$(readlink -f "$0")")/vps-provision-site.sh"
+if [[ -f "$src" ]]; then
+  # Root-owned and not writable by the deploy user: it runs with root rights through sudo.
+  sed 's/\r$//' "$src" > /usr/local/sbin/duri-provision-site
+  chown root:root /usr/local/sbin/duri-provision-site
+  chmod 755 /usr/local/sbin/duri-provision-site
+  tmp="$(mktemp)"
+  echo "$DEPLOY_USER ALL=(root) NOPASSWD: /usr/local/sbin/duri-provision-site *" > "$tmp"
+  visudo -cf "$tmp" >/dev/null || die "generated sudoers rule is invalid"
+  install -m 440 -o root -g root "$tmp" /etc/sudoers.d/duri-deploy
+  rm -f "$tmp"
+  echo "Installed /usr/local/sbin/duri-provision-site and /etc/sudoers.d/duri-deploy."
+else
+  echo "vps-provision-site.sh not found next to this script; the deploy workflow cannot set up domains until it is installed."
+fi
+
 echo "==> Configuring Nginx"
 rm -f /etc/nginx/sites-enabled/default
 cat > /etc/nginx/conf.d/00-hardening.conf <<'EOF'
@@ -89,4 +106,4 @@ ufw status | sed 's/^/  /'
 sshd -T | grep -E '^(port|permitrootlogin|passwordauthentication) ' | sed 's/^/  sshd: /'
 echo "  nginx: $(nginx -v 2>&1)"
 echo
-echo "Next: bash vps-add-site.sh <salon-slug> <domain> [www.domain]"
+echo "Next: deploy a salon with the GitHub Actions Deploy workflow; it also sets up the domain and HTTPS."

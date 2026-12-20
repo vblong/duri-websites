@@ -25,11 +25,10 @@ Status of work that is still open. Update this file as items are completed.
 
 Do not start this before the "Before launch" items below are done.
 
-- [ ] Point the `A` records of `benails.de` and `www.benails.de` to `46.101.133.169` and wait for DNS to update.
-- [ ] On the VPS, create the vhost and the HTTPS certificate:
-  ```bash
-  CERTBOT_EMAIL=<your-email> bash /root/vps-add-site.sh be-nails benails.de www.benails.de
-  ```
+- [ ] Install the provisioner on the VPS: copy `scripts/vps-bootstrap.sh` and `scripts/vps-provision-site.sh`, run the bootstrap again (see docs/DEPLOYMENT.md, step 7).
+- [ ] Add the variable `CERTBOT_EMAIL` in GitHub.
+- [ ] Point the `A` records of `benails.de` and `www.benails.de` to `46.101.133.169` (remove old `AAAA` records) and wait for DNS to update.
+- [ ] Run the **Deploy** workflow: it creates the vhost and the HTTPS certificate automatically.
 - [ ] Verify `curl -I https://benails.de`, the redirect from `www`, `/sitemap.xml` and `/robots.txt`.
 - [ ] Confirm certificate renewal works: `certbot renew --dry-run`.
 

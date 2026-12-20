@@ -97,3 +97,34 @@ jobs:
           tar -C "dist/$SALON" -czf - . | $SSH_CMD "$VPS_USER@$VPS_HOST" "tar -xzf - -C '$BASE/$SALON/releases/$RELEASE_ID'"
           $SSH_CMD "$VPS_USER@$VPS_HOST" bash -s -- activate "$BASE" "$SALON" "$RELEASE_ID" < scripts/remote-release.sh
           echo "Deployed $SALON release $RELEASE_ID"
+
+      # Creates the Nginx vhost and the HTTPS certificate on the first deploy of a salon; later runs are no-ops.
+      - name: Set up domain and HTTPS
+        if: inputs.action == 'deploy'
+        env:
+          # Account email for Let's Encrypt (expiry notices). Repository or environment variable.
+          CERTBOT_EMAIL: ${{ vars.CERTBOT_EMAIL }}
+        run: |
+          domain="$(node -e "import('./salons/' + process.env.SALON + '/config.ts').then((m) => process.stdout.write(m.default.domain))")"
+          [[ "$domain" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}$ ]] || { echo "::error::Invalid domain in salons/$SALON/config.ts"; exit 1; }
+          names=("$domain")
+          # A bare domain such as benails.de also answers on www.
+          if [[ "$domain" != www.* && "$(tr -cd '.' <<<"$domain" | wc -c)" -eq 1 ]]; then names+=("www.$domain"); fi
+
+          args=("$SALON" "${names[@]}")
+          if [[ -n "$CERTBOT_EMAIL" ]]; then
+            [[ "$CERTBOT_EMAIL" =~ ^[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || { echo "::error::CERTBOT_EMAIL is not a valid address"; exit 1; }
+            args+=(--email "$CERTBOT_EMAIL")
+          fi
+
+          set +e
+          $SSH_CMD "$VPS_USER@$VPS_HOST" sudo /usr/local/sbin/duri-provision-site "${args[@]}"
+          status=$?
+          set -e
+
+          case "$status" in
+            0) ;;
+            3) echo "::warning::DNS for ${names[*]} does not point to the VPS yet. The site runs over HTTP; deploy again once DNS is updated to get HTTPS." ;;
+            4) echo "::warning::Variable CERTBOT_EMAIL is not set, so no HTTPS certificate was requested." ;;
+            *) echo "::error::Domain setup failed (exit $status)"; exit "$status" ;;
+          esac

@@ -45,12 +45,12 @@ firewall, fail2ban and automatic security updates. Create the deploy key first (
 script to the server and run it as root:
 
 ```powershell
-scp -i $HOME\.ssh\<your-admin-key> scripts\vps-bootstrap.sh scripts\vps-add-site.sh root@<VPS-IP>:/root/
+scp -i $HOME\.ssh\<your-admin-key> scripts\vps-bootstrap.sh scripts\vps-provision-site.sh root@<VPS-IP>:/root/
 ```
 
 ```bash
 # Windows saves files with CRLF line endings; bash needs LF.
-sed -i 's/\r$//' /root/vps-bootstrap.sh /root/vps-add-site.sh
+sed -i 's/\r$//' /root/vps-bootstrap.sh /root/vps-provision-site.sh
 DEPLOY_PUBKEY='ssh-ed25519 AAAA... github-actions-duri-websites' bash /root/vps-bootstrap.sh
 ```
 
@@ -135,44 +135,49 @@ The workflow installs dependencies, runs `validate` and `check`, builds
 `dist/<slug>/`, uploads it to `releases/<timestamp>-<sha>/`, verifies `index.html` exists,
 and only then switches `current` to the new release.
 
-## 7. Nginx and HTTPS (once per salon)
+## 7. Domain and HTTPS (automatic, once per salon)
 
-Point the domain's `A` record (and `www`) to the VPS, deploy once (step 6), then on the VPS:
+The **Deploy** workflow sets up the domain itself. After uploading the release it runs
+`/usr/local/sbin/duri-provision-site` on the VPS, which
 
-```bash
-CERTBOT_EMAIL=you@example.com bash /root/vps-add-site.sh be-nails benails.de www.benails.de
-```
+- creates the Nginx virtual host for the `domain` in `salons/<slug>/config.ts` (and `www.<domain>` for a
+  bare domain such as `benails.de`),
+- requests the Let's Encrypt certificate and enables the HTTP → HTTPS redirect.
 
-This creates the Nginx virtual host and requests the Let's Encrypt certificate (leave out
-`CERTBOT_EMAIL` to create the vhost only). Manual equivalent: create
-`/etc/nginx/sites-available/benails.de`:
+It is idempotent: on later deploys it changes nothing. It never rewrites an existing vhost (certbot has
+edited it), refuses a domain that already belongs to another site, and validates every argument.
 
-```nginx
-server {
-    listen 80;
-    server_name benails.de www.benails.de;
+What you do:
 
-    root /var/www/duri-websites/be-nails/current;
-    index index.html;
+1. **Install the provisioner on the VPS** (once). `vps-bootstrap.sh` does this; on a server that was
+   bootstrapped earlier, copy the new scripts and run the bootstrap again (it is safe to repeat):
 
-    location / {
-        try_files $uri $uri/ =404;
-    }
+   ```powershell
+   scp -i $HOME\.ssh\<your-admin-key> scripts\vps-bootstrap.sh scripts\vps-provision-site.sh root@<VPS-IP>:/root/
+   ```
+   ```bash
+   sed -i 's/\r$//' /root/vps-bootstrap.sh /root/vps-provision-site.sh
+   bash /root/vps-bootstrap.sh
+   ```
 
-    # Astro emits content-hashed files here.
-    location /_astro/ {
-        add_header Cache-Control "public, max-age=31536000, immutable";
-    }
-}
-```
+   This installs the script as a root-owned file and adds `/etc/sudoers.d/duri-deploy`, which lets the
+   `deploy` user run **only that script** with sudo. The script is deliberately not uploaded by the
+   workflow: if CI could overwrite a script that runs as root, `deploy` would effectively be root.
 
-```bash
-sudo ln -s /etc/nginx/sites-available/benails.de /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d benails.de -d www.benails.de
-```
+2. **Add the variable `CERTBOT_EMAIL`** (Settings → Secrets and variables → Actions → Variables, or on the
+   `production` environment): the address Let's Encrypt uses for expiry notices.
 
-Verify: `curl -I https://benails.de`.
+3. **Point DNS at the VPS**: an `A` record for the domain and for `www` (remove old `AAAA` records).
+
+4. **Run Deploy.** Order does not matter: if DNS is not ready yet the run ends with a warning
+   ("DNS ... does not point to the VPS yet"), the site is reachable over HTTP, and you simply run Deploy
+   again once DNS has propagated. DNS is checked first so failed attempts do not eat into Let's Encrypt's
+   rate limits.
+
+Verify: `curl -I https://benails.de` (200) and `curl -I http://benails.de` (301 to HTTPS). Certificates
+renew automatically (`certbot.timer`); test with `sudo certbot renew --dry-run`.
+
+Manual use (as root on the VPS): `duri-provision-site be-nails benails.de www.benails.de --email you@example.com`.
 
 ## Rolling back
 
@@ -183,10 +188,10 @@ previous release instantly. Running it again moves one release further back.
 
 1. Add `salons/<slug>/config.ts` and `assets/` (copy `be-nails` and edit).
 2. Push — CI builds it together with the other salons.
-3. Create the Nginx vhost, DNS record and certificate (step 7).
-4. Run **Deploy** with the new slug.
+3. Point the new domain's `A` records (domain and `www`) to the VPS.
+4. Run **Deploy** with the new slug. It builds, uploads, creates the vhost and the certificate.
 
-No VPS user, key or secret changes are needed per salon.
+No VPS user, key, secret or variable changes are needed per salon.
 
 ## Notes
 

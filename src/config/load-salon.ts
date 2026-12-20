@@ -21,6 +21,9 @@ function validateSalonConfig(config: SalonConfig): void {
   if (!config.slug || !config.name || !config.domain) {
     throw new Error("Salon configuration requires slug, name, and domain.");
   }
+  if (!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}$/.test(config.domain)) {
+    throw new Error(`Salon "${config.slug}": domain must be a bare lowercase host name such as "benails.de".`);
+  }
   if (!config.duriBooking?.bookingUrl) {
     throw new Error(`Salon "${config.slug}" has no Duri Booking URL.`);
   }

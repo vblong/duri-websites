@@ -41,7 +41,7 @@ The Be Nails placeholder data is intentionally conservative:
 1. Copy `salons/be-nails/` to `salons/<slug>/` (the `slug` in `config.ts` must equal the folder name) and edit `config.ts`: name, domain, theme colors, address, `duriBooking.placeSlug`/`bookingUrl`, `social` links (`instagram`, `facebook`, `tiktok`, `x`; full `https://` links, the build fails otherwise; each one is shown as an icon button in the hero, contact section and footer, and `social.instagram` also feeds the gallery), `content` (headline, description, optional `eyebrow` label and `bookingHeadline`), `features` and `legal`.
 2. Replace the files in `salons/<slug>/assets/` (`logo`, `hero`, `booking`; all optional) and reference them in `assets`. Never reuse another salon's images.
 3. Check with `npm run dev -- --salon=<slug>`, `npm run check` and `npm test`, then push (CI builds every salon).
-4. Deploy with the **Deploy** workflow (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)); create the DNS record, Nginx virtual host and certificate once per salon with `scripts/vps-add-site.sh`.
+4. Deploy with the **Deploy** workflow (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Point the domain's DNS `A` records at the VPS first; the workflow creates the Nginx virtual host and the HTTPS certificate itself.
 
 Each build only contains the selected salon: `astro.config.mjs` aliases `@salon` to `salons/<slug>`, so other customers' config and assets are never bundled. Sections that a salon turns off in `features` also drop their navigation links.
 
