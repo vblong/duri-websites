@@ -21,6 +21,8 @@ export default {
   },
   social: {
     instagram: "https://www.instagram.com/benails_munich",
+    facebook: "https://www.facebook.com/benailsmunich",
+    tiktok: "https://www.tiktok.com/@benailsmunich",
   },
   // AI-generated development placeholder. Replace with a real salon photo before launch.
   assets: {
