@@ -250,7 +250,9 @@ export interface SalonConfig {
         instagram?: string;
         facebook?: string;
         tiktok?: string;
+        x?: string;
     };
+    socialColors?: "brand" | "monochrome" | Partial<Record<"instagram" | "facebook" | "tiktok" | "x", string>>;
 
     duriBooking: {
         placeSlug: string;

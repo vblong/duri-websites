@@ -9,6 +9,19 @@ export interface SalonTheme {
   muted: string;
 }
 
+export type SocialNetworkKey = "instagram" | "facebook" | "tiktok" | "x";
+
+/**
+ * Social button colors:
+ * - "brand" (default): official colors of each network.
+ * - "monochrome": black/white outline buttons in the surrounding text color.
+ * - object: per-network overrides (any CSS color or gradient; the icon stays white).
+ */
+export type SocialColorsConfig =
+  | "brand"
+  | "monochrome"
+  | Partial<Record<SocialNetworkKey, string>>;
+
 export interface SalonConfig {
   slug: string;
   name: string;
@@ -29,6 +42,8 @@ export interface SalonConfig {
     tiktok?: string;
     x?: string;
   };
+  /** Defaults to "brand". Set to "monochrome" for black/white buttons or pass per-network colors. */
+  socialColors?: SocialColorsConfig;
   duriBooking: {
     placeSlug: string;
     bookingUrl: string;

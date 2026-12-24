@@ -24,6 +24,8 @@ export default {
     facebook: "https://www.facebook.com/benailsmunich",
     tiktok: "https://www.tiktok.com/@benailsmunich",
   },
+  // "brand" = official network colors, "monochrome" = black/white, or per-network overrides.
+  socialColors: "brand",
   // AI-generated development placeholder. Replace with a real salon photo before launch.
   assets: {
     logo: "logo.png",

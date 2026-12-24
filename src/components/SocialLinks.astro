@@ -21,38 +21,76 @@ const links = networks.flatMap((network) => {
   const url = config.social[network.key];
   return url ? [{ ...network, url }] : [];
 });
+
+const socialColors = config.socialColors ?? "brand";
+const monochrome = socialColors === "monochrome";
+const colorOverrides = typeof socialColors === "object" ? socialColors : {};
 ---
 
 {links.length > 0 && (
-  <nav aria-label="Social Media" class:list={["social-links", compact && "social-links--compact"]}>
+  <nav aria-label="Social Media" class:list={["social-links", compact && "social-links--compact", monochrome && "social-links--monochrome"]}>
     <ul>
-      {links.map((link) => (
-        <li>
-          <a href={link.url} target="_blank" rel="noopener noreferrer" title={link.label} aria-label={`${link.label} (öffnet in einem neuen Tab)`}>
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d={link.icon.path} fill="currentColor" />
-            </svg>
-          </a>
-        </li>
-      ))}
+      {links.map((link) => {
+        const background = colorOverrides[link.key];
+        return (
+          <li>
+            <a
+              class="social-links__link"
+              data-network={link.key}
+              style={!monochrome && background ? `--social-bg:${background}` : undefined}
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={link.label}
+              aria-label={`${link.label} (öffnet in einem neuen Tab)`}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d={link.icon.path} fill="currentColor" />
+              </svg>
+            </a>
+          </li>
+        );
+      })}
     </ul>
   </nav>
 )}
 
 <style>
-  .social-links ul { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; list-style: none; }
-  .social-links a {
+  .social-links ul { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 0; list-style: none; }
+  .social-links__link {
     display: inline-flex;
-    width: 44px;
-    height: 44px;
+    width: 52px;
+    height: 52px;
     align-items: center;
     justify-content: center;
-    border: 1px solid currentColor;
+    border: 1px solid transparent;
     border-radius: 4px;
+    background: var(--social-bg, var(--color-text));
+    color: #FFFFFF;
     text-decoration: none;
-    transition: background 160ms ease, color 160ms ease;
+    transition: filter 160ms ease, transform 160ms ease, background 160ms ease;
   }
-  .social-links a:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
-  .social-links svg { width: 20px; height: 20px; }
-  .social-links--compact a { width: 40px; height: 40px; }
+  /* Official brand colors. */
+  .social-links__link[data-network="facebook"] { --social-bg: #0866FF; }
+  .social-links__link[data-network="instagram"] { --social-bg: linear-gradient(45deg, #F09433 0%, #E6683C 25%, #DC2743 50%, #CC2366 75%, #BC1888 100%); }
+  .social-links__link[data-network="tiktok"] { --social-bg: #010101; }
+  .social-links__link[data-network="x"] { --social-bg: #000000; }
+  .social-links__link[data-network="tiktok"] svg {
+    filter: drop-shadow(-1px -1px 0 #25F4EE) drop-shadow(1px 1px 0 #FE2C55);
+  }
+  .social-links__link:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  /* Monochrome mode: outline buttons in the surrounding text color. */
+  .social-links--monochrome .social-links__link[data-network] {
+    --social-bg: transparent;
+    border-color: currentColor;
+    color: inherit;
+  }
+  .social-links--monochrome .social-links__link[data-network] svg { filter: none; }
+  .social-links--monochrome .social-links__link[data-network]:hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    filter: none;
+  }
+  .social-links svg { width: 24px; height: 24px; }
+  .social-links--compact a { width: 46px; height: 46px; }
+  .social-links--compact svg { width: 22px; height: 22px; }
 </style>
